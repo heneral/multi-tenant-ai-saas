@@ -1,0 +1,65 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  db:
+    image: postgres:15-alpine
+    container_name: multi_tenant_ai_db
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-multi_tenant_ai_saas}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app_network
+
+  # FastAPI Application
+  app:
+    build: .
+    container_name: multi_tenant_ai_app
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@db:5432/${DB_NAME:-multi_tenant_ai_saas}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - SECRET_KEY=${SECRET_KEY:-your-secret-key-change-in-production}
+      - VECTOR_DB_TYPE=${VECTOR_DB_TYPE:-faiss}
+    volumes:
+      - ./uploads:/app/uploads
+      - ./faiss_indexes:/app/faiss_indexes
+      - ./logs:/app/logs
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app_network
+    restart: unless-stopped
+
+  # Optional: Qdrant Vector Database
+  # Uncomment if using Qdrant instead of FAISS
+  # qdrant:
+  #   image: qdrant/qdrant:latest
+  #   container_name: multi_tenant_ai_qdrant
+  #   ports:
+  #     - "6333:6333"
+  #   volumes:
+  #     - qdrant_data:/qdrant/storage
+  #   networks:
+  #     - app_network
+
+volumes:
+  postgres_data:
+  # qdrant_data:
+
+networks:
+  app_network:
+    driver: bridge
