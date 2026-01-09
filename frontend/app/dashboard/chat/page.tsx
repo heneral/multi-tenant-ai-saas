@@ -54,9 +54,16 @@ export default function ChatPage() {
     }
   };
 
-  const handleNewChat = () => {
-    setCurrentSessionId(null);
-    setMessages([]);
+  const handleNewChat = async () => {
+    try {
+      const newSession = await apiClient.createSession();
+      setCurrentSessionId(newSession.id);
+      setMessages([]);
+      loadSessions(); // Refresh the sessions list to include the new session
+    } catch (error) {
+      console.error('Failed to create new chat session:', error);
+      toast.error('Failed to create new chat session');
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

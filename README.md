@@ -246,6 +246,16 @@ Once both backend and frontend are running:
 - **API Docs (Swagger)**: http://localhost:8000/docs
 - **API Docs (ReDoc)**: http://localhost:8000/redoc
 
+### Demo Credentials
+
+For testing purposes, a demo account has been pre-configured:
+
+- **Email**: `demo@example.com`
+- **Password**: `demo123`
+- **Tenant**: Demo Company
+
+You can use these credentials to log in immediately, or register a new account to create your own tenant.
+
 ### Using the Web Interface
 
 1. **Register**: Go to http://localhost:3000/register

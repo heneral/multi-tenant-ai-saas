@@ -23,15 +23,29 @@ class ChatService:
         self.llm_provider = llm_provider
         
         if llm_provider == "openai":
-            self.client = OpenAI(api_key=settings.OPENAI_API_KEY)
+            api_key = settings.OPENAI_API_KEY
+            if not api_key or api_key == "your-openai-api-key-here":
+                logger.warning("OpenAI API key not configured. Using mock responses for development.")
+                self.client = None
+                self.mock_mode = True
+            else:
+                self.client = OpenAI(api_key=api_key)
+                self.mock_mode = False
             self.model = settings.DEFAULT_LLM_MODEL
         elif llm_provider == "anthropic":
-            self.client = Anthropic(api_key=settings.ANTHROPIC_API_KEY)
+            api_key = settings.ANTHROPIC_API_KEY
+            if not api_key or api_key == "your-anthropic-api-key-here":
+                logger.warning("Anthropic API key not configured. Using mock responses for development.")
+                self.client = None
+                self.mock_mode = True
+            else:
+                self.client = Anthropic(api_key=api_key)
+                self.mock_mode = False
             self.model = "claude-3-sonnet-20240229"
         else:
             raise ValueError(f"Unsupported LLM provider: {llm_provider}")
         
-        logger.info(f"Chat service initialized with {llm_provider}")
+        logger.info(f"Chat service initialized with {llm_provider} (mock_mode: {getattr(self, 'mock_mode', False)})")
     
     def generate_response_openai(
         self,
@@ -50,6 +64,10 @@ class ChatService:
         Returns:
             Dictionary with response and metadata
         """
+        # Check if in mock mode
+        if getattr(self, 'mock_mode', False):
+            return self._generate_mock_response(messages)
+        
         try:
             response = self.client.chat.completions.create(
                 model=self.model,
@@ -69,6 +87,49 @@ class ChatService:
             logger.error(f"Error generating OpenAI response: {e}")
             raise
     
+    def _generate_mock_response(self, messages: List[Dict[str, str]]) -> Dict:
+        """
+        Generate a mock response for development/testing when API key is not configured
+        
+        Args:
+            messages: List of message dictionaries
+        
+        Returns:
+            Mock response dictionary
+        """
+        # Get the last user message
+        user_messages = [msg for msg in messages if msg["role"] == "user"]
+        last_question = user_messages[-1]["content"] if user_messages else "Hello"
+        
+        # Generate a mock response based on the question
+        mock_responses = {
+            "hello": "Hello! I'm a helpful AI assistant. How can I help you today?",
+            "hi": "Hi there! I'm here to assist you with any questions you might have.",
+            "how are you": "I'm doing well, thank you for asking! I'm here and ready to help you.",
+            "what can you do": "I can help you with a variety of tasks including answering questions, providing information, and assisting with document analysis when you upload files.",
+            "help": "I'm here to help! You can ask me questions, and if you upload documents, I can help analyze them and answer questions about their content.",
+        }
+        
+        # Check for keywords in the question
+        question_lower = last_question.lower()
+        response = None
+        
+        for keyword, mock_response in mock_responses.items():
+            if keyword in question_lower:
+                response = mock_response
+                break
+        
+        # Default response if no keywords match
+        if not response:
+            response = f"I understand you're asking about: '{last_question}'. This is a demo response since the OpenAI API key is not configured. To get real AI responses, please set up your OPENAI_API_KEY in the .env file."
+        
+        return {
+            "content": response,
+            "model": "mock-gpt-4-turbo-preview",
+            "tokens_used": len(response.split()) * 2,  # Rough estimate
+            "finish_reason": "stop"
+        }
+    
     def generate_response_anthropic(
         self,
         messages: List[Dict[str, str]],
@@ -86,6 +147,10 @@ class ChatService:
         Returns:
             Dictionary with response and metadata
         """
+        # Check if in mock mode
+        if getattr(self, 'mock_mode', False):
+            return self._generate_mock_response(messages)
+        
         try:
             # Extract system message if present
             system_message = None

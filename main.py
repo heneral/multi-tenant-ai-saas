@@ -402,6 +402,33 @@ async def chat(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@app.post("/sessions")
+async def create_session(
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """Create a new empty chat session"""
+    try:
+        session = ChatSession(
+            user_id=current_user.id,
+            tenant_id=current_user.tenant_id,
+            session_name="New Chat"
+        )
+        db.add(session)
+        db.commit()
+        db.refresh(session)
+        
+        return {
+            "id": session.id,
+            "session_name": session.session_name,
+            "created_at": session.created_at,
+            "message_count": 0
+        }
+    except Exception as e:
+        logger.error(f"Create session error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @app.get("/sessions")
 async def list_sessions(
     current_user: User = Depends(get_current_active_user),
