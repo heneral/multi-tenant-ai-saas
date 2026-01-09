@@ -89,7 +89,10 @@ OPENAI_API_KEY=sk-your-api-key-here
 
 3. **Open Browser:**
    - Go to http://localhost:3000
-   - Register a new account
+   - **Demo Account (already created):**
+     - Email: `demo@example.com`
+     - Password: `demo123`
+   - Or register a new account
    - Upload a document
    - Start chatting!
 
