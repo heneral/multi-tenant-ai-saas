@@ -517,8 +517,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ## 📧 Contact & Support
 
 - **GitHub Issues**: [Create an issue](https://github.com/yourusername/multi-tenant-ai-saas/issues)
-- **Email**: your.email@example.com
-- **Documentation**: [Wiki](https://github.com/yourusername/multi-tenant-ai-saas/wiki)
+- **Email**: richardsawanaka@gmail.com
 
 ---
 
